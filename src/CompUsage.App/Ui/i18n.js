@@ -12,7 +12,7 @@ window.i18n = (() => {
     'A frissítés nem sikerült. Próbáld újra később.':'Update failed. Try again later.',
     'Automatikus ellenőrzés bekapcsolva.':'Automatic checks are enabled.',
     'Az alkalmazás induláskor és hatóránként keres frissítést a GitHubon. Az új verziót automatikusan letölti. Te döntöd el, mikor indítod újra.':'The installed app checks GitHub at startup and every six hours. Updates download automatically. You choose when to restart.',
-    'Színséma':'Color scheme','Kiemelőszín':'Accent color','Színerősség':'Color intensity',
+    'Kiemelőszín':'Accent color','Színerősség':'Color intensity',
     'Narancs':'Orange','Kék':'Blue','Zöld':'Green','Türkiz':'Teal','Lila':'Purple','Rózsaszín':'Pink','Szürke':'Gray','Rendszer':'System',
     'Visszafogott':'Low','Közepes':'Medium','Élénk':'High',
     'Az üres kezdés és befejezés a következő hiányzó munkaszakasz adatait kapja. A folyamatban lévő szakasz vége üresen marad.':'The empty start and end will be filled with the next missing work section. A section in progress keeps its end blank.',

@@ -1,9 +1,9 @@
 
 #compusage-cards-preview{
-  --cu-bg:light-dark(#f3f2f0,#252525);--cu-paper:light-dark(#faf9f8,#303030);--cu-soft:var(--cu-bg);
-  --cu-ink:light-dark(#242322,#eceae8);--cu-muted:light-dark(#5a534e,#c2bdb8);--cu-line:light-dark(#beb5af,#645c56);
-  --cu-brand:light-dark(#a54512,#ff994f);--cu-button:var(--cu-brand);--cu-button-ink:light-dark(white,black);
-  --cu-selected:light-dark(#f5e6db,#493c35);--cu-good:light-dark(#076449,#62e3b1);
+  --cu-bg:light-dark(#f2f4f7,#131518);--cu-paper:light-dark(#ffffff,#1e2126);--cu-soft:light-dark(#e8ecf1,#2a2f36);
+  --cu-ink:light-dark(#1c242e,#f3f4f7);--cu-muted:light-dark(#4e5967,#adb5c1);--cu-line:light-dark(#d6dbe3,#34383f);
+  --cu-brand:light-dark(#985c25,#ff983f);--cu-button:#ff983f;--cu-button-ink:black;
+  --cu-selected:light-dark(#f3ebe5,#40332a);--cu-good:light-dark(#076449,#62e3b1);
   --cu-good-bg:light-dark(#e6f4ef,#263f39);--cu-warn-bg:light-dark(#fff2d8,#463c28);--cu-warn:light-dark(#805714,#efcb82);--cu-shade:light-dark(#142a3c55,#00000088);--cu-scale:1.15;font:calc(14px * var(--cu-scale))/1.5 'Segoe UI',sans-serif;color:var(--cu-ink);position:relative;background:var(--cu-bg);border:1px solid var(--cu-line);border-radius:12px;isolation:isolate}
 #compusage-cards-preview *{box-sizing:border-box}
 #compusage-cards-preview [hidden]{display:none!important}

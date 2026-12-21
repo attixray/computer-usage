@@ -1,6 +1,6 @@
 :root{color-scheme:light dark}
 html,body{margin:0;min-height:100%;font-family:'Segoe UI',sans-serif}
-html{background:light-dark(#f3f2f0,#252525)}
+html{background:light-dark(#f2f4f7,#131518)}
 #compusage-cards-preview{border:0;border-radius:0;min-height:100vh}
 #compusage-cards-preview button{cursor:pointer}
 #compusage-cards-preview button:disabled{cursor:default}

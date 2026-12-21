@@ -19,28 +19,31 @@ public sealed record Appearance(bool Dark, int Background, int Paper, int Ink, i
     public static Appearance Create(AppSettings settings, bool dark, int systemAccent)
     {
         settings.ValidateAppearance();
-        var stability = settings.ColorScheme == "stability";
         int Tone(int darkRgb, int lightRgb) => dark ? darkRgb : lightRgb;
-        var background = stability ? Tone(0x131518, 0xF2F4F7) : Tone(0x252525, 0xF3F2F0);
-        var paper = stability ? Tone(0x1E2126, 0xFFFFFF) : Tone(0x303030, 0xFAF9F8);
-        var ink = stability ? Tone(0xF3F4F7, 0x1C242E) : Tone(0xECEAE8, 0x242322);
-        var muted = stability ? Tone(0xADB5C1, 0x4E5967) : Tone(0xC2BDB8, 0x5A534E);
-        var line = stability ? Tone(0x34383F, 0xD6DBE3) : Tone(0x645C56, 0xBEB5AF);
-        var soft = stability ? Tone(0x2A2F36, 0xE8ECF1) : background;
+        var background = Tone(0x131518, 0xF2F4F7);
+        var paper = Tone(0x1E2126, 0xFFFFFF);
+        var ink = Tone(0xF3F4F7, 0x1C242E);
+        var muted = Tone(0xADB5C1, 0x4E5967);
+        var line = Tone(0x34383F, 0xD6DBE3);
+        var soft = Tone(0x2A2F36, 0xE8ECF1);
 
-        Dictionary<string, int> Colors(bool bright) => new()
+        var swatches = new Dictionary<string, int>
         {
-            ["orange"] = stability ? 0xFF983F : bright ? 0xFF994F : 0xA54512,
-            ["blue"] = stability ? 0x70B7FF : bright ? 0x72B0FA : 0x205EB0,
-            ["green"] = stability ? 0x53DBB0 : bright ? 0x4BD983 : 0x166B40,
-            ["teal"] = bright ? 0x4BD7C9 : 0x126D63,
-            ["purple"] = stability ? 0xBB9BFF : bright ? 0xB09AF4 : 0x6542A2,
-            ["pink"] = stability ? 0xFB869A : bright ? 0xF48BA8 : 0x9F365A,
-            ["gray"] = bright ? 0xCCCCD4 : 0x585964,
+            ["orange"] = 0xFF983F,
+            ["blue"] = 0x70B7FF,
+            ["green"] = 0x53DBB0,
+            ["teal"] = 0x4BD7C9,
+            ["purple"] = 0xBB9BFF,
+            ["pink"] = 0xFB869A,
+            ["gray"] = 0xCCCCD4,
             ["system"] = systemAccent
         };
-        var swatches = Colors(true);
-        var accent = (dark ? swatches : Colors(false))[settings.AccentColor];
+        var accent = settings.AccentColor switch
+        {
+            "teal" when !dark => 0x126D63,
+            "gray" when !dark => 0x585964,
+            _ => swatches[settings.AccentColor]
+        };
         if (settings.AccentColor != "gray") accent = Saturate(accent, settings.ColorIntensity);
         var tint = settings.ColorIntensity switch { "low" => .55, "high" => 1.4, _ => 1.0 };
         // Stability uses its bright swatches for filled buttons even in light mode.
@@ -48,7 +51,7 @@ public sealed record Appearance(bool Dark, int Background, int Paper, int Ink, i
         var target = dark ? 0xFFFFFF : 0;
         while (Contrast(accent, paper) < 4.5 || Contrast(accent, soft) < 4.5 || Contrast(accent, background) < 4.5)
             accent = Mix(accent, target, .12);
-        if (!stability || settings.AccentColor == "system") button = accent;
+        if (settings.AccentColor == "system") button = accent;
         var caption = Mix(background, accent, tint * (dark ? .10 : .13));
         var selected = Mix(paper, accent, tint * (dark ? .15 : .12));
         return new(dark, background, paper, ink, muted, line, soft, caption, selected,

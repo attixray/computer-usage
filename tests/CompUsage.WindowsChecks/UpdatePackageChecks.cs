@@ -13,13 +13,13 @@ internal static class UpdatePackageChecks
         {
             AppUpdates Create(string installed) => new(new UpdateManager(source, locator:
                 new TestVelopackLocator("CompUsage.Desktop", installed, temp.FullName)));
-            using var updates = Create("1.2.11");
+            using var updates = Create("1.3.0");
             var phases = new List<string>();
             updates.Changed += status => phases.Add(status.Phase);
             await updates.CheckAsync();
             if (updates.Status != new UpdateStatus("ready", version) || !phases.SequenceEqual(["checking", "downloading", "ready"]))
                 throw new Exception($"Update was not staged. {updates.Status} / {string.Join(", ", phases)}");
-            using var reopened = Create("1.2.11");
+            using var reopened = Create("1.3.0");
             reopened.Changed += status => phases.Add(status.Phase);
             await reopened.CheckAsync();
             if (reopened.Status != updates.Status || phases.Count(p => p == "downloading") != 1) throw new Exception("Staged update was lost.");

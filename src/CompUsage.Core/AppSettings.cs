@@ -18,7 +18,6 @@ public sealed record AppSettings
     public bool RememberView { get; init; } = true;
     public string Language { get; init; } = "hu";
     public string Theme { get; init; } = "auto";
-    public string ColorScheme { get; init; } = "barbarian";
     public string AccentColor { get; init; } = "orange";
     public string ColorIntensity { get; init; } = "medium";
     public string LockTimeSource { get; init; } = "remote";
@@ -39,7 +38,7 @@ public sealed record AppSettings
 
     public void ValidateAppearance()
     {
-        if (Theme is not ("auto" or "dark" or "light") || ColorScheme is not ("barbarian" or "stability")
+        if (Theme is not ("auto" or "dark" or "light")
             || AccentColor is not ("orange" or "blue" or "green" or "teal" or "purple" or "pink" or "gray" or "system")
             || ColorIntensity is not ("low" or "medium" or "high"))
             throw new ArgumentException("Érvénytelen nyelv vagy téma.");

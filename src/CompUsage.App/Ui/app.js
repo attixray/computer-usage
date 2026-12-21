@@ -205,9 +205,9 @@
       root.style.setProperty('--cu-' + key, color);
     if (colors) document.documentElement.style.backgroundColor = colors.bg;
   }
-  function previewTheme({theme, colorScheme = 'barbarian', accentColor = 'orange', colorIntensity = 'medium'}) {
+  function previewTheme({theme, accentColor = 'orange', colorIntensity = 'medium'}) {
     document.documentElement.style.colorScheme = theme === 'auto' ? 'light dark' : theme;
-    rpc('previewTheme', {theme, colorScheme, accentColor, colorIntensity}).catch(ex => error(ex.message));
+    rpc('previewTheme', {theme, accentColor, colorIntensity}).catch(ex => error(ex.message));
   }
   const accents = {orange:'Narancs', blue:'Kék', green:'Zöld', teal:'Türkiz', purple:'Lila', pink:'Rózsaszín', gray:'Szürke', system:'Rendszer'};
   function colorOptions(s) {
@@ -217,14 +217,12 @@
         `<button data-appearance="${key}" data-choice="${value}" aria-pressed="${s[key]===value}" aria-label="${name}" title="${name}">${key==='accentColor'
           ? `<span class="cu-swatch" style="background:var(--cu-swatch-${value})"></span>${value==='system'?name:''}`
           : name}</button>`).join('')}</div></div>`;
-    return group('colorScheme','Színséma',{barbarian:'Barbarian',stability:'Stability Checker'})
-      + group('accentColor','Kiemelőszín',accents)
+    return group('accentColor','Kiemelőszín',accents)
       + group('colorIntensity','Színerősség',{low:'Visszafogott',medium:'Közepes',high:'Élénk'});
   }
   function renderSettings() {
     root.querySelector('[data-background]').inert = true;
     const s=draft.settings;
-    s.colorScheme ??= 'barbarian';
     s.accentColor ??= 'orange';
     s.colorIntensity ??= 'medium';
     document.documentElement.style.colorScheme=s.theme==='auto'?'light dark':s.theme;

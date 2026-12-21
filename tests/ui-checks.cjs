@@ -58,20 +58,21 @@ const {parseHTML} = require('linkedom');
     state.days[0]=original;await click('[data-refresh]');if(!document.querySelector('[data-break-reason]'))await click('[data-expand]');
   });
   await check('Cancel discards edited settings and restores the theme',async()=>{await click('[data-settings]');await input('[data-setting="dayStart"]','05:00');await click('[data-tab="display"]');await input('[data-setting="theme"]','dark');assert.equal(document.documentElement.style.colorScheme,'dark');assert.equal(calls.findLast(c=>c.command==='previewTheme').data.theme,'dark');await click('[data-cancel]');assert.equal(calls.findLast(c=>c.command==='previewTheme').data.theme,'auto');assert.equal(state.settings.dayStart,'04:00:00');assert.equal(document.documentElement.style.colorScheme,'light dark');});
-  await check('Palette, accent and intensity preview live, cancel together and persist on save',async()=>{
+  await check('Accent and intensity preview live, cancel together and persist on save',async()=>{
     const open=async()=>{await click('[data-settings]');await click('[data-tab="display"]');};
     await open();
     assert.equal(document.querySelectorAll('[data-appearance="accentColor"]').length,8);
-    await click('[data-choice="stability"]');await click('[data-choice="system"]');await click('[data-choice="low"]');
+    assert.equal(document.querySelector('[data-appearance="colorScheme"]'),null);
+    await click('[data-choice="system"]');await click('[data-choice="low"]');
     const preview=()=>calls.findLast(c=>c.command==='previewTheme').data;
-    assert.equal(preview().colorScheme,'stability');assert.equal(preview().accentColor,'system');assert.equal(preview().colorIntensity,'low');
+    assert.ok(!('colorScheme' in preview()));assert.equal(preview().accentColor,'system');assert.equal(preview().colorIntensity,'low');
     assert.equal(node('[data-choice="system"]').getAttribute('aria-pressed'),'true');
     assert.equal(node('[data-choice="orange"]').getAttribute('aria-pressed'),'false');
     receive({data:{command:'palette',colors:{bg:'#131518',brand:'#70B7FF','swatch-system':'#123456'}}});
     assert.equal(node('#compusage-cards-preview').style.getPropertyValue('--cu-swatch-system'),'#123456');
-    await click('[data-cancel]');assert.equal(preview().colorScheme,'barbarian');assert.equal(preview().accentColor,'orange');assert.equal(preview().colorIntensity,'medium');
-    await open();await click('[data-choice="stability"]');await click('[data-choice="purple"]');await click('[data-choice="high"]');
-    await click('[data-save]');assert.equal(state.settings.colorScheme,'stability');assert.equal(state.settings.accentColor,'purple');assert.equal(state.settings.colorIntensity,'high');
+    await click('[data-cancel]');assert.equal(preview().accentColor,'orange');assert.equal(preview().colorIntensity,'medium');
+    await open();await click('[data-choice="purple"]');await click('[data-choice="high"]');
+    await click('[data-save]');assert.ok(!('colorScheme' in state.settings));assert.equal(state.settings.accentColor,'purple');assert.equal(state.settings.colorIntensity,'high');
     await open();assert.equal(node('[data-choice="purple"]').getAttribute('aria-pressed'),'true');await click('[data-cancel]');
   });
   await check('Saved English language and light theme update the whole rendered UI',async()=>{await click('[data-settings]');await click('[data-tab="display"]');await input('[data-setting="language"]','en');await input('[data-setting="theme"]','light');await click('[data-save]');assert.equal(state.settings.language,'en');assert.equal(document.documentElement.lang,'en');assert.equal(document.documentElement.style.colorScheme,'light');assert.equal(node('h1').textContent,'Work log');assert.match(document.body.textContent,/First unlock/);assert.match(document.body.textContent,/Work sections:/);assert.equal(node('[data-copy="08:02:14"]').getAttribute('data-copy'),'08:02:14');});
