@@ -14,7 +14,7 @@ A local Windows work-log application based on the current user's lock and unlock
 - Section duration is displayed as `h:mm`, rounded to the nearest minute (30 seconds rounds up); copies and XLSX values retain their original precision. Compact leading columns leave the remaining width for the comment editor; each row stays a single line, with the save status beside the comment copy button.
 - Section comments save locally as you type and can be copied separately; they are never written to the workbook. A section's date/start identity keeps its comment stable as an ongoing section closes.
 - Ctrl+C / Ctrl+Insert and Ctrl+V / Shift+Insert. Display follows the workbook's date/time formats and Windows regional separators. Hidden seconds are not rounded; copy icons and Excel writing preserve original seconds.
-- Hungarian and English UI; system, dark, and light themes.
+- Hungarian and English UI. Under Settings → Appearance, choose System, Dark or Light, the warm-neutral Barbarian or cool-neutral Stability Checker scheme, seven accent colors or the Windows accent, and Low, Medium or High intensity. The default is Barbarian with a medium orange accent. Existing theme choices are preserved. The break prompt uses the saved palette.
 - Native caption colors follow the selected theme, preview changes live and restore on Cancel. Windows 11 caption colors match the interface; older Windows versions keep their supported system rendering. High contrast uses system caption colors.
 - A prominent disabled-logging warning opens the logging settings directly.
 - Settings dialog, remembered font/window size, expanded days, and scroll position.
@@ -33,9 +33,13 @@ A local Windows work-log application based on the current user's lock and unlock
 
 ## Install and run
 
-Run the versioned `CompUsage-<version>-Setup-x64.exe`, or extract the entire portable ZIP and run `CompUsage.exe`. Keep the portable files together. The .NET runtime is included. The installer adds the Microsoft WebView2 Runtime if missing; that step requires an internet connection. On Windows 11 it is normally already present.
+Run `CompUsage.Desktop-win-Setup.exe` for a per-user installation with a Start menu shortcut. The .NET runtime is included. Velopack installs WebView2 if missing, which requires an internet connection. For portable use, extract the entire `CompUsage.Desktop-win-Portable.zip` and launch the top-level `CompUsage.exe`. Portable use requires WebView2 and does not register sign-in or check for updates.
 
-Setup registers a per-user Windows sign-in entry for the background process and invokes it independently of the optional UI launch. It runs while break prompts (Settings → Breaks, on by default), a daily goal (Settings → Daily goal, on by default) or activity tracking (Settings → Time rules, off by default) are enabled: it survives closing the window and starts again at subsequent sign-ins without opening the app. With tracking off it only listens for lock/unlock notifications and samples no input. Disabling all three stops it; the startup entry remains but exits immediately while they are disabled. Upgrade and uninstall stop the collector before replacing/removing its files; uninstall removes the startup entry and keeps saved data. The portable build can collect after enabling it in Settings, but Setup is needed to register automatic startup.
+**Upgrading from 1.2.11 or earlier** — Close CompUsage and uninstall the previous NSIS version before running the new Setup once. This avoids duplicate Start menu entries and the old uninstaller removing the new monitor registration. The legacy uninstaller keeps saved data. The new installation lives in `%LocalAppData%\CompUsage.Desktop`, separate from your existing `%LocalAppData%\CompUsage` data.
+
+**Settings → Updates** checks stable [GitHub Releases](https://github.com/attixray/computer-usage/releases) on demand. The installed app also checks shortly after opening and every six hours while its window is running. It downloads updates in the background. The work log and workbooks stay local. Select **Restart to update** when ready. Save or cancel settings and close any Excel preview first. A downloaded update remains available on the next launch. The monitor alone does not check for updates.
+
+Setup registers a per-user Windows sign-in entry for the background process and invokes it independently of the UI launch. It runs while break prompts (Settings → Breaks, on by default), a daily goal (Settings → Daily goal, on by default) or activity tracking (Settings → Time rules, off by default) are enabled: it survives closing the window and starts again at subsequent sign-ins without opening the app. With tracking off it only listens for lock/unlock notifications and samples no input. Disabling all three stops it; the startup entry remains but exits immediately while they are disabled. Upgrade and uninstall stop the collector before replacing/removing its files; uninstall removes the startup entry and keeps saved data. The portable build can collect after enabling it in Settings, but Setup is needed to register automatic startup.
 
 The application runs as the current user. Opening the app and refreshing never request UAC or start an elevated reader. If the Security log cannot be read, the app keeps showing saved data with a permission warning. An inaccessible audit-policy query is shown as unknown rather than disabled, and ordinary settings saves preserve that unknown state.
 
@@ -153,13 +157,13 @@ Prerequisites: Windows x64, .NET SDK 10.0.402, Node.js 22 or later, and PowerShe
 ./build.ps1
 ```
 
-The build restores packages, runs C# and UI checks, publishes a self-contained application, verifies the downloaded NSIS compiler by its pinned SHA-256 checksum, verifies Microsoft's signature on the WebView2 bootstrapper, and creates Setup, portable ZIP and `SHA256SUMS.txt` files under `artifacts/release/`. Application and package versions come from `<Version>` in `src/CompUsage.App/CompUsage.App.csproj`; direct NSIS invocation must supply `/DAPP_VERSION=x.y.z`. The bootstrapper URL follows Microsoft's Evergreen release; the compiler and SDK versions are pinned.
+The build restores the pinned Velopack CLI from `.config/dotnet-tools.json`, runs C# and UI checks and publishes a self-contained win-x64 application. It creates Setup, a portable ZIP, a complete `CompUsage.Desktop-<version>-full.nupkg`, `releases.win.json` and `SHA256SUMS.txt` under `artifacts/release/`. The channel is `win`. Keep the package ID stable across versions. The build verifies the feed against the full package and exercises update staging with an isolated local package directory.
 
 ## GitHub builds and releases
 
 Download installers and portable packages from [GitHub Releases](https://github.com/attixray/computer-usage/releases). Every push, pull request and manual workflow run builds and tests on a GitHub-hosted Windows runner. The resulting packages and checksums are also available as versioned artifacts on the [Actions page](https://github.com/attixray/computer-usage/actions).
 
-To publish a new version, change only the application `<Version>`, commit it, and push a matching version tag such as `v1.0.6`. The workflow rejects a tag that does not match the project version. After all checks and packaging succeed, it verifies the package checksums and publishes a GitHub Release with Setup, the portable ZIP and the checksum file. Release publishing uses the workflow's repository-scoped token; no personal access token is stored in the project. Branch builds do not publish releases.
+To publish a new version, change only the application `<Version>`, commit it, and push a matching version tag such as `v1.3.0`. The workflow rejects a tag that does not match the project version. After all checks and packaging succeed, it verifies the package checksums and publishes a GitHub Release with Setup, the portable ZIP, the full update package, the Windows update feed and the checksum file. Release publishing uses the workflow's repository-scoped token; no personal access token is stored in the project. Branch builds do not publish releases.
 
 ```powershell
 git tag -a v1.0.6 -m "CompUsage 1.0.6"
@@ -185,9 +189,7 @@ dotnet run --project src/CompUsage.App
 
 `dotnet run --project tests/CompUsage.WindowsChecks` checks read-only ACL construction, read denial without elevation, explicit write escalation, a real non-elevating Security-log read, and native titlebar API acceptance on a hidden window. It never grants permissions, changes auditing or opens UAC. The actual one-time permission change remains an interactive Windows check.
 
-`CompUsage.exe --verify-activity-monitor` checks, with break prompts off, disabled-by-default startup, an isolated collector process and heartbeat, duplicate prevention, a synthetic lock notification, graceful stop, and disabled subsequent startup. It uses a temporary journal, does not register startup, change auditing or lock the desktop, and cleans up after itself. The normal build runs it after publishing. A physical lock/unlock cycle and Windows sign-in remain manual end-to-end checks.
-
-The build also runs `tests/installer-monitor-check.ps1`: it compiles the actual NSIS stop macro with a private scope and verifies graceful shutdown of an isolated background collector. It also round-trips the production message strings through a compiled Unicode installer to check Hungarian accents. It does not install the app or change startup registration. NSIS is invoked with `/INPUTCHARSET UTF8`; the main script also has a UTF-8 BOM for direct compiler invocation.
+`CompUsage.exe --verify-activity-monitor` checks, with break prompts off, disabled-by-default startup, an isolated collector process and heartbeat, duplicate prevention, a synthetic lock notification, graceful stop via the Velopack monitor hook, and disabled subsequent startup. It uses a temporary journal, does not register startup, change auditing or lock the desktop, and cleans up after itself. The normal build runs it after publishing. A physical lock/unlock cycle and Windows sign-in remain manual end-to-end checks.
 
 The icon's vector source is [design/app-icon.svg](design/app-icon.svg); rendering and palette notes are in [design/app-icon-prompt.md](design/app-icon-prompt.md). To rebuild the checked-in ICO and UI PNG from the rendered artwork on Windows, run `dotnet run --project tools/CompUsage.IconBuilder -- src/CompUsage.App/Assets/app-icon-source.png src/CompUsage.App/Assets/CompUsage.ico src/CompUsage.App/Ui/assets/app-icon.png`. The normal build consumes the checked-in assets and does not generate artwork.
 
@@ -197,6 +199,6 @@ The icon's vector source is [design/app-icon.svg](design/app-icon.svg); renderin
 - `src/CompUsage.App`: WPF host, restricted native bridge, elevation helper, local state, and local UI.
 - `tests/CompUsage.Checks`: deterministic time and workbook checks using generated fixtures.
 - `tests/ui-checks.cjs`: DOM-based interaction and localization checks, without launching a browser.
-- `installer`: NSIS installer and uninstall definition.
+- `.config/dotnet-tools.json` and `build.ps1` pin and run Velopack for Windows packaging.
 
 The release binaries are currently unsigned. Third-party components retain their own licenses; see `THIRD-PARTY-NOTICES.md`.

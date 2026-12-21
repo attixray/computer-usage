@@ -18,6 +18,9 @@ public sealed record AppSettings
     public bool RememberView { get; init; } = true;
     public string Language { get; init; } = "hu";
     public string Theme { get; init; } = "auto";
+    public string ColorScheme { get; init; } = "barbarian";
+    public string AccentColor { get; init; } = "orange";
+    public string ColorIntensity { get; init; } = "medium";
     public string LockTimeSource { get; init; } = "remote";
     // With the "remote" source, an input gap of at least this long in a Remote Desktop session counts as a break.
     public int RemoteIdleMinutes { get; init; } = 10;
@@ -34,6 +37,14 @@ public sealed record AppSettings
     public bool GoalNotification { get; init; } = true;
     public DayOfWeek WeekStart { get; init; } = DayOfWeek.Monday;
 
+    public void ValidateAppearance()
+    {
+        if (Theme is not ("auto" or "dark" or "light") || ColorScheme is not ("barbarian" or "stability")
+            || AccentColor is not ("orange" or "blue" or "green" or "teal" or "purple" or "pink" or "gray" or "system")
+            || ColorIntensity is not ("low" or "medium" or "high"))
+            throw new ArgumentException("Érvénytelen nyelv vagy téma.");
+    }
+
     public void Validate()
     {
         if (HistoryDays is < 1 or > 60 || MinimumLunchMinutes is < 1 or > 120 || SplitBreakMinutes is < 1 or > 480
@@ -41,7 +52,8 @@ public sealed record AppSettings
             || MaximumMeetingMinutes is < 1 or > 120 || RemoteIdleMinutes is < 3 or > 240 || BreakPromptSeconds is < 5 or > 3600 || CoffeeBreakMaxMinutes is < 1 or > 480)
             throw new ArgumentException("Érvénytelen nap- vagy perchatár.");
         if (FontScale is not (1 or 1.15 or 1.3)) throw new ArgumentException("Érvénytelen betűméret.");
-        if (Language is not ("hu" or "en") || Theme is not ("auto" or "dark" or "light"))
+        ValidateAppearance();
+        if (Language is not ("hu" or "en"))
             throw new ArgumentException("Érvénytelen nyelv vagy téma.");
         if (LockTimeSource is not ("lock" or "activity" or "remote")) throw new ArgumentException("Érvénytelen aktivitási időforrás.");
         if (DailyGoalMinutes is < 0 or > 1440 || !Enum.IsDefined(WeekStart)) throw new ArgumentException("Érvénytelen napi cél vagy hétkezdés.");

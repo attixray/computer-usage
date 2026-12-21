@@ -14,6 +14,11 @@ internal static class Program
     {
         try
         {
+            if (args is ["--verify-update", var source, var version])
+            {
+                UpdatePackageChecks.Verify(source, version).GetAwaiter().GetResult();
+                return 0;
+            }
             if (args is ["--activate-instance", var instanceName])
             {
                 using var instance = new SingleInstance(instanceName);
@@ -23,11 +28,44 @@ internal static class Program
             }
             var checks = 0;
             void Check(string name, Action test) { test(); checks++; Console.WriteLine("PASS " + name); }
+            Check("Both palettes keep readable accents, including black and white system colors", () =>
+            {
+                var defaults = new CompUsage.Core.AppSettings();
+                Require(Appearance.Create(defaults, true, 0).Accent == 0xFF994F);
+                Require(Appearance.Create(defaults with { ColorScheme = "stability" }, false, 0).Button == 0xFF983F);
+                foreach (var scheme in new[] { "barbarian", "stability" })
+                foreach (var dark in new[] { false, true })
+                foreach (var intensity in new[] { "low", "medium", "high" })
+                foreach (var accent in new[] { "orange", "blue", "green", "teal", "purple", "pink", "gray", "system" })
+                foreach (var system in new[] { 0x000000, 0xFFFFFF, 0xFF0088 })
+                {
+                    var palette = Appearance.Create(defaults with { ColorScheme = scheme, ColorIntensity = intensity, AccentColor = accent }, dark, system);
+                    Require(Appearance.Contrast(palette.Accent, palette.Paper) >= 4.5);
+                    Require(Appearance.Contrast(palette.Button, palette.ButtonInk) >= 4.5);
+                    Require(Appearance.Contrast(palette.Ink, palette.Selected) >= 4.5);
+                    Require(Appearance.Contrast(palette.Ink, palette.Caption) >= 4.5);
+                    Require(palette.Css()["swatch-system"] == $"#{system:X6}");
+                }
+                foreach (var invalid in new[] { defaults with { ColorScheme = "" }, defaults with { ColorIntensity = "very" }, defaults with { AccentColor = "#002233" } })
+                {
+                    try { invalid.Validate(); throw new Exception("Invalid palette accepted."); }
+                    catch (ArgumentException) { }
+                }
+            });
+            Check("Uninstalled builds do not check for updates", () =>
+            {
+                Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+                using var updates = new AppUpdates();
+                updates.CheckAsync().GetAwaiter().GetResult();
+                Require(updates.Status.Phase == "uninstalled");
+            });
             const string sid = "S-1-5-21-123-456-789-1001";
             Check("Legacy settings keep daily meetings disabled and manual meeting choices survive a JSON round trip", () =>
             {
                 var legacy=System.Text.Json.JsonSerializer.Deserialize<LocalState>("{\"Settings\":{\"ExpectedLunch\":\"11:30:00\"}}")!;
                 Require(legacy.Settings.OpenSavedWorkbook);
+                Require(legacy.Settings is { ColorScheme: "barbarian", AccentColor: "orange", ColorIntensity: "medium" });
+                legacy.Settings = legacy.Settings with { ColorScheme = "stability", AccentColor = "teal", ColorIntensity = "low" };
                 Require(legacy.Settings.LockTimeSource == "remote" && legacy.Settings.MinimumWorkMinutes == 6);
                 Require(!legacy.Settings.PromptForWorkDescription && !legacy.Settings.PromptForBreakDescription);
                 legacy.Settings = legacy.Settings with { PromptForWorkDescription = true };
@@ -38,6 +76,7 @@ internal static class Program
                 Require(legacy.Settings.MaximumMeetingMinutes==20);
                 legacy.Settings=legacy.Settings with {IgnoreDailyMeeting=true};legacy.Meetings["2026-10-16"]="example-pair";
                 var loaded=System.Text.Json.JsonSerializer.Deserialize<LocalState>(System.Text.Json.JsonSerializer.Serialize(legacy))!;
+                Require(loaded.Settings is { ColorScheme: "stability", AccentColor: "teal", ColorIntensity: "low" });
                 Require(loaded.Settings.IgnoreDailyMeeting && loaded.Meetings["2026-10-16"]=="example-pair");
                 Require(!loaded.Settings.OpenSavedWorkbook);
                 Require(loaded.Settings.LockTimeSource == "lock" && loaded.Settings.MinimumWorkMinutes == 0);

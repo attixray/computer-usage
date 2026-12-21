@@ -40,8 +40,10 @@ jobs:
           name: CompUsage-${{ steps.version.outputs.value }}-windows-x64
           if-no-files-found: error
           path: |
-            artifacts/release/CompUsage-${{ steps.version.outputs.value }}-Setup-x64.exe
-            artifacts/release/CompUsage-${{ steps.version.outputs.value }}-portable-x64.zip
+            artifacts/release/CompUsage.Desktop-win-Setup.exe
+            artifacts/release/CompUsage.Desktop-win-Portable.zip
+            artifacts/release/CompUsage.Desktop-${{ steps.version.outputs.value }}-full.nupkg
+            artifacts/release/releases.win.json
             artifacts/release/SHA256SUMS.txt
 
   release:

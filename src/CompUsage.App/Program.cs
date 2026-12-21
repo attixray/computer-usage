@@ -1,5 +1,6 @@
 using System.Windows;
 using CompUsage.App.Services;
+using Velopack;
 
 namespace CompUsage.App;
 
@@ -41,6 +42,14 @@ public static class Program
             try { SecurityBroker.RunAsync(args[1], parent).GetAwaiter().GetResult(); return 0; }
             catch { return 1; }
         }
+        // Helper processes never check for updates or try to activate the main window.
+        VelopackApp.Build()
+            .SetAutoApplyOnStartup(false)
+            .OnAfterInstallFastCallback(_ => MonitorInstallation.Install())
+            .OnBeforeUpdateFastCallback(_ => MonitorInstallation.Stop())
+            .OnAfterUpdateFastCallback(_ => MonitorInstallation.Install())
+            .OnBeforeUninstallFastCallback(_ => MonitorInstallation.Uninstall())
+            .Run();
         using var instance = new SingleInstance();
         if (!instance.IsPrimary) { instance.RequestActivation(); return 0; }
         try

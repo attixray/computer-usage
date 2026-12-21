@@ -4,7 +4,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CompUsage.Core;
-using Microsoft.Win32;
 
 namespace CompUsage.App.Services;
 
@@ -38,13 +37,9 @@ public sealed class BreakPromptWindow : Window
         this.settings = settings; this.currentText = currentText;
         english = settings.Language == "en";
         total = remaining = TimeSpan.FromSeconds(settings.BreakPromptSeconds);
-        using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
-        {
-            var dark = settings.Theme == "dark" || settings.Theme == "auto" && key?.GetValue("AppsUseLightTheme") is int light && light == 0;
-            Brush Pick(int lightColor, int darkColor) => Frozen(dark ? darkColor : lightColor);
-            ink = Pick(0x20343b, 0xe9f1f3); muted = Pick(0x576c75, 0xb2c4cb); paper = Pick(0xffffff, 0x222d33);
-            line = Pick(0xdbe4e8, 0x42545d); brand = Pick(0x146b66, 0x9aded6); buttonInk = Pick(0xffffff, 0x133b38); soft = Pick(0xedf3f4, 0x29383f);
-        }
+        var colors = Appearance.Current(settings);
+        ink = Frozen(colors.Ink); muted = Frozen(colors.Muted); paper = Frozen(colors.Paper);
+        line = Frozen(colors.Line); brand = Frozen(colors.Button); buttonInk = Frozen(colors.ButtonInk); soft = Frozen(colors.Soft);
         Title = "CompUsage"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize; Topmost = true; ShowInTaskbar = false; ShowActivated = reopened;
         Width = 330; SizeToContent = SizeToContent.Height; FontFamily = new FontFamily("Segoe UI"); FontSize = 13; Foreground = ink;

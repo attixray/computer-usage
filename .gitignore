@@ -4,8 +4,6 @@
 artifacts/
 *.user
 *.suo
-installer/dependencies/
-installer/uninstall-files.nsh
 node_modules/
 *.xlsx
 *.xls
