@@ -41,6 +41,8 @@ public sealed class MainWindow : Window
     private readonly DateTime opened = DateTime.UtcNow;
     private object? activityInfo;
     private readonly WindowTheme windowTheme;
+    private readonly AppUpdates updates = new();
+    private bool restartForUpdate;
     private bool readAccessRequired;
     private bool closing;
     private bool commentsPending;
@@ -50,7 +52,9 @@ public sealed class MainWindow : Window
     public MainWindow()
     {
         state = store.Load();
-        windowTheme = new WindowTheme(this, state.Settings.Theme);
+        windowTheme = new WindowTheme(this, state.Settings);
+        windowTheme.Changed += () => Post(new { command = "palette", colors = windowTheme.Palette.Css() });
+        updates.Changed += status => Post(new { command = "updateStatus", status });
         workbook = new WorkbookService(TimeZoneInfo.Local, excelCulture);
         display = new ExcelDisplay(new WorkbookFormats(), excelCulture, TimeZoneInfo.Local);
         Title = "CompUsage";
@@ -101,15 +105,29 @@ public sealed class MainWindow : Window
                 }
             }
             if (gate.CurrentCount == 0) { e.Cancel = true; return; }
-            closing = true;
+            var restarting = restartForUpdate;
+            restartForUpdate = false;
             try
             {
                 state.Maximized = WindowState == WindowState.Maximized;
                 var rect = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
                 state.Left = rect.Left; state.Top = rect.Top; state.Width = rect.Width; state.Height = rect.Height;
                 store.Save(state);
+                if (restarting) updates.Restart();
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, state.Settings.Language == "en" ? "Could not save the view" : "A nézet mentése nem sikerült"); }
+            catch (Exception ex)
+            {
+                var en = state.Settings.Language == "en";
+                if (restarting)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show(ex.Message, en ? "Could not restart to update" : "Az újraindítás nem sikerült");
+                    return;
+                }
+                MessageBox.Show(ex.Message, en ? "Could not save the view" : "A nézet mentése nem sikerült");
+            }
+            closing = true;
+            updates.Dispose();
             tray?.Dispose(); tray = null;
             windowTheme.Dispose(); broker.Dispose(); view.Dispose();
         };
@@ -137,6 +155,7 @@ public sealed class MainWindow : Window
                 ? "The interface stopped. Close and restart CompUsage. Saved data is preserved."
                 : "A felület leállt. Zárd be és indítsd újra a CompUsage alkalmazást. A mentett adatok megmaradtak.", "CompUsage"); };
             core.Navigate(Origin + "index.html");
+            updates.Start();
         }
         catch (Exception ex)
         {
@@ -147,6 +166,11 @@ public sealed class MainWindow : Window
         }
     }
 
+    private void Post(object message)
+    {
+        if (!closing) view.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
+    }
+
     private void RequestAutoRefresh()
     {
         if (!closing) view.CoreWebView2?.PostWebMessageAsJson("{\"command\":\"autoRefresh\"}");
@@ -154,11 +178,13 @@ public sealed class MainWindow : Window
 
     private async void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (e.Source != Origin + "index.html" || closing) return;
+        if (e.Source != Origin + "index.html" || closing || restartForUpdate) return;
         string? id = null;
         await gate.WaitAsync();
         try
         {
+            // A restart command may have arrived ahead of this queued message.
+            if (closing || restartForUpdate) return;
             using var document = JsonDocument.Parse(e.WebMessageAsJson);
             var message = document.RootElement;
             id = message.GetProperty("id").GetString();
@@ -173,7 +199,11 @@ public sealed class MainWindow : Window
                 ? "A Windows-jóváhagyás elmaradt. A kért beállítás módosítása nem történt meg." : ex.Message;
             if (!closing) view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = false, error }, Json));
         }
-        finally { gate.Release(); }
+        finally
+        {
+            gate.Release();
+            if (restartForUpdate && gate.CurrentCount != 0) _ = Dispatcher.BeginInvoke(new Action(Close));
+        }
     }
 
     private IReadOnlyList<WorkReport> Reports(AppSettings? settings = null) => WorkReports.Build(state.Events.Concat(cachedEvents), settings ?? state.Settings, state.Lunches,
@@ -289,10 +319,20 @@ public sealed class MainWindow : Window
                 if (ActivityMonitor.Wanted()) await ActivityMonitor.StartAndWaitAsync();
                 else await Task.Run(() => ActivityMonitor.Stop());
                 ReadActivity();
-                windowTheme.Set(settings.Theme);
+                windowTheme.Set(settings);
                 await UpdateWorkbookInfoAsync(); return Snapshot();
+            case "checkUpdates":
+                // Network requests must not hold the log/workbook message gate.
+                _ = updates.CheckAsync();
+                return true;
+            case "restartForUpdate":
+                if (updates.Status.Phase != "ready" || commentsPending)
+                    throw new InvalidOperationException("A frissítés még nem áll készen.");
+                restartForUpdate = true;
+                return true;
             case "previewTheme":
-                windowTheme.Set(data.GetProperty("theme").GetString()!); return true;
+                windowTheme.Set(data.Deserialize<AppSettings>(Json) ?? throw new ArgumentException("Érvénytelen nyelv vagy téma."));
+                return true;
             case "grantReadAccess":
                 await broker.RequestAsync("grantRead");
                 return await DispatchAsync("refresh", default);
@@ -515,7 +555,7 @@ public sealed class MainWindow : Window
 
     private object SnapshotData(IReadOnlyList<WorkReport> reports) => new
     {
-        version = AppVersion.Current, settings = state.Settings, logging = state.Logging, error = lastError, activity = activityInfo, summary = Summary(),
+        version = AppVersion.Current, updateStatus = updates.Status, colors = windowTheme.Palette.Css(), settings = state.Settings, logging = state.Logging, error = lastError, activity = activityInfo, summary = Summary(),
         permissions = new { readAccessRequired },
         user = Environment.UserName, refreshed = state.LastRefresh?.ToLocalTime().ToString("yyyy.MM.dd HH:mm:ss", CultureInfo.InvariantCulture),
         oldest = state.OldestAvailable?.ToLocalTime().ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture),

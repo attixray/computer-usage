@@ -95,16 +95,16 @@ public static class ActivityMonitor
 
     public static int Stop(string? testDirectory = null, TimeSpan? wait = null)
     {
-        if (!IsRunning(testDirectory)) return 0;
-        try { using var stop = EventWaitHandle.OpenExisting(StopName(testDirectory)); stop.Set(); }
-        catch (WaitHandleCannotBeOpenedException) { return 5; }
         var deadline = Stopwatch.StartNew();
-        while (deadline.Elapsed < (wait ?? TimeSpan.FromSeconds(12)))
+        while (IsRunning(testDirectory))
         {
-            if (!IsRunning(testDirectory)) return 0;
+            if (deadline.Elapsed >= (wait ?? TimeSpan.FromSeconds(12))) return 5;
+            // A sign-in launch may already own the mutex but still be creating its stop event.
+            try { using var stop = EventWaitHandle.OpenExisting(StopName(testDirectory)); stop.Set(); }
+            catch (WaitHandleCannotBeOpenedException) { }
             Thread.Sleep(50);
         }
-        return 5;
+        return 0;
     }
 
     public static int Run(string? testDirectory = null)
@@ -179,7 +179,9 @@ public static class ActivityMonitor
             }
             if (journal.Load(SessionId).Locks.Count != 1) return 7;
             if (usable && journal.Load(SessionId).Opens.Count <= openCount) return 7;
-            if (Stop(directory) != 0 || !child.WaitForExit(5000) || child.ExitCode != 0) return 7;
+            // Use the same graceful stop path as Velopack, scoped to this test process.
+            MonitorInstallation.Stop(directory);
+            if (!child.WaitForExit(5000) || child.ExitCode != 0) return 7;
             if (journal.ReadAll().Single().StoppedAt is null) return 7;
             var evidence = new MeasurementJournal(Path.Combine(directory, "Measurements")).Read(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow);
             if (!evidence.Any(m => m.State == "stopped") || usable && !evidence.Any(m => m.State == "sampling" && m.Samples > 0)) return 7;

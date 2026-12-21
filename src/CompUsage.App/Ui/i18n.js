@@ -2,6 +2,19 @@
 // Localization only touches UI text and accessible labels. Clipboard payloads and user values stay unchanged.
 window.i18n = (() => {
   const en = {
+    'Frissítések':'Updates','Frissítések keresése':'Check for updates','Frissítések keresése…':'Checking for updates…',
+    'Frissítés letöltése…':'Downloading update…','Frissítés letöltve':'Update ready','Újraindítás…':'Restarting…',
+    'Újraindítás a frissítéshez':'Restart to update','A legfrissebb verziót használod.':'You are up to date.',
+    'Az önfrissítéshez telepítsd az alkalmazást a Setup.exe fájllal.':'Install the app with Setup.exe to receive updates.',
+    'A frissítés még nem áll készen.':'The update is not ready yet.',
+    'Előbb zárd be az Excel-előnézetet.':'Close the Excel preview first.',
+    'Előbb mentsd vagy vesd el a beállításokat.':'Save or discard your settings first.',
+    'A frissítés nem sikerült. Próbáld újra később.':'Update failed. Try again later.',
+    'Automatikus ellenőrzés bekapcsolva.':'Automatic checks are enabled.',
+    'Az alkalmazás induláskor és hatóránként keres frissítést a GitHubon. Az új verziót automatikusan letölti. Te döntöd el, mikor indítod újra.':'The installed app checks GitHub at startup and every six hours. Updates download automatically. You choose when to restart.',
+    'Kiemelőszín':'Accent color','Színerősség':'Color intensity',
+    'Narancs':'Orange','Kék':'Blue','Zöld':'Green','Türkiz':'Teal','Lila':'Purple','Rózsaszín':'Pink','Szürke':'Gray','Rendszer':'System',
+    'Visszafogott':'Low','Közepes':'Medium','Élénk':'High',
     'Az üres kezdés és befejezés a következő hiányzó munkaszakasz adatait kapja. A folyamatban lévő szakasz vége üresen marad.':'The empty start and end will be filled with the next missing work section. A section in progress keeps its end blank.',
     'Áthúzódó munkaszakasz':'Work carried over from the previous day',
     'Munkanap vége (naphatár)':'End of workday (day boundary)',

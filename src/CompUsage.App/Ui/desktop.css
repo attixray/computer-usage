@@ -1,5 +1,6 @@
 :root{color-scheme:light dark}
-html,body{margin:0;min-height:100%;font-family:'Segoe UI',sans-serif;background:light-dark(#f3f6f7,#182025)}
+html,body{margin:0;min-height:100%;font-family:'Segoe UI',sans-serif}
+html{background:light-dark(#f2f4f7,#131518)}
 #compusage-cards-preview{border:0;border-radius:0;min-height:100vh}
 #compusage-cards-preview button{cursor:pointer}
 #compusage-cards-preview button:disabled{cursor:default}
@@ -57,3 +58,34 @@ html,body{margin:0;min-height:100%;font-family:'Segoe UI',sans-serif;background:
 #compusage-cards-preview .cu-activity-status svg{vertical-align:middle}
 #compusage-cards-preview .cu-activity-value{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 #compusage-cards-preview .cu-activity-value .cu-sub{display:flex;align-items:center;gap:5px}
+
+#compusage-cards-preview :focus-visible{outline:2px solid var(--cu-brand);outline-offset:2px}
+#compusage-cards-preview .cu-appearance-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 0;border-top:1px solid var(--cu-line);font-size:.92em}
+#compusage-cards-preview .cu-appearance-row .cu-sub{display:block}
+#compusage-cards-preview .cu-appearance-row .cu-segmented{flex-wrap:wrap}
+#compusage-cards-preview .cu-appearance-row button{font-size:.94em}
+#compusage-cards-preview .cu-appearance-row button:hover{border-color:var(--cu-brand)}
+#compusage-cards-preview button[data-appearance="accentColor"]{padding:5px 7px}
+#compusage-cards-preview .cu-swatch{display:block;width:21px;height:21px;border-radius:50%;border:1px solid #0003;box-shadow:0 0 0 1px #fff3}
+#compusage-cards-preview .cu-font-row{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;padding-top:12px;border-top:1px solid var(--cu-line)}
+#compusage-cards-preview .cu-preview{margin:0;padding:8px 14px;border-left:4px solid var(--cu-brand);background:var(--cu-selected)}
+@media(forced-colors:active){
+  #compusage-cards-preview .cu-swatch{forced-color-adjust:none}
+  #compusage-cards-preview button[aria-pressed=true],#compusage-cards-preview button[aria-selected=true]{border:2px solid Highlight}
+}
+
+#compusage-cards-preview .cu-update-panel{padding:10px 0}
+#compusage-cards-preview .cu-update-panel [role=status]{font-size:.92em;margin:16px 0}
+#compusage-cards-preview [data-update-action="restartForUpdate"]{background:var(--cu-button);color:var(--cu-button-ink)}
+#compusage-cards-preview .cu-tabs button{padding:5px 8px}
+@media (max-height:620px){
+  #compusage-cards-preview .cu-overlay{padding:8px}
+  #compusage-cards-preview .cu-dialog{max-height:calc(100dvh - 16px);padding:10px 14px}
+  #compusage-cards-preview .cu-tabs{padding:4px 0 6px;margin-bottom:8px;gap:2px}
+  #compusage-cards-preview .cu-tabs button{font-size:.82em;min-height:30px;padding:3px 6px}
+  #compusage-cards-preview .cu-dialog-bottom{padding:8px 0 0;margin-top:8px}
+  #compusage-cards-preview .cu-dialog [role=alert]:empty{display:none}
+}
+@media (max-width:520px){
+  #compusage-cards-preview .cu-font-row{grid-template-columns:1fr}
+}
